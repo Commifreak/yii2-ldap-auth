@@ -727,18 +727,11 @@ class LdapAuth extends BaseObject
         foreach ($attributes as $attribute => $value) {
             Yii::debug('Processing attribute ' . $attribute, __FUNCTION__);
 
-            switch ($attribute) {
+            switch (strtolower($attribute)) {
                 case 'unicodepwd':
                     Yii::info('Patching new password', __FUNCTION__);
-                    $password = "\"$value\"";
-                    $len      = strlen($password);
-                    $newPassw = "";
-
-                    for ($i = 0; $i < $len; $i++) {
-                        $newPassw .= "{$password[$i]}\000";
-                    }
-
-                    $value = $newPassw;
+                    // AD expects the password enclosed in double quotes and encoded as UTF-16LE (also for non-ASCII characters)
+                    $value = mb_convert_encoding('"' . $value . '"', 'UTF-16LE', 'UTF-8');
                     break;
             }
 
