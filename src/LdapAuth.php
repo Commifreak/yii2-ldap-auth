@@ -541,8 +541,17 @@ class LdapAuth extends BaseObject
 
             Yii::debug('Search-Filter: ' . $effectiveFilter . " | BaseDN: " . $_baseDN, __METHOD__);
 
-            $result      = ldap_read($this->_l, '', '(objectClass=*)', ['supportedControl']);
-            $supControls = ldap_get_entries($this->_l, $result);
+            // Read the supported controls only if paging is configured, as they are only needed for that check
+            $supControls = null;
+            if (($domain['pagedResultsSize'] ?? 0) > 0) {
+                $rootDse        = @ldap_read($this->_l, '', '(objectClass=*)', ['supportedControl']);
+                $rootDseEntries = $rootDse ? ldap_get_entries($this->_l, $rootDse) : false;
+                if ($rootDseEntries === false) {
+                    Yii::warning("Could not read supportedControl from RootDSE: " . ldap_error($this->_l), __METHOD__);
+                } else {
+                    $supControls = $rootDseEntries[0]['supportedcontrol'] ?? [];
+                }
+            }
 
             $cookie = '';
             $requestControls = [];
@@ -550,7 +559,7 @@ class LdapAuth extends BaseObject
             do {
                 if (($domain['pagedResultsSize'] ?? 0) > 0) {
                     Yii::debug("Trying to page with a page size of {$domain['pagedResultsSize']}", __METHOD__);
-                    if (!in_array(LDAP_CONTROL_PAGEDRESULTS, $supControls[0]['supportedcontrol'])) {
+                    if ($supControls !== null && !in_array(LDAP_CONTROL_PAGEDRESULTS, $supControls)) {
                         Yii::error("This server does NOT support pagination!", __METHOD__);
                     }
                     $requestControls = [
