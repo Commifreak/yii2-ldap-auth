@@ -209,11 +209,38 @@ class LdapAuth extends BaseObject
             }
         }
 
+        // Always bind with the given credentials. Never return true based on an existing connection, because that
+        // connection may be bound as somebody else (e.g. the publicSearchUser) - the password would not be checked at all!
+        return $this->bindToDomain($username, $password, $domainKey);
+    }
+
+    /**
+     * Bind as the domains publicSearchUser. An existing connection to the same domain is reused.
+     * @param int|string $domainKey
+     * @param array $domain
+     * @return bool
+     * @throws ErrorException
+     */
+    private function bindAsSearchUser($domainKey, $domain)
+    {
         if ($this->_l && $domainKey && $domainKey === $this->_curDomainKey) {
             Yii::debug("Reusing current LDAP link identifier", __METHOD__);
             return true;
         }
 
+        return $this->bindToDomain($domain['publicSearchUser'], $domain['publicSearchUserPassword'], $domainKey);
+    }
+
+    /**
+     * Connects and binds with the given credentials.
+     * @param string $username
+     * @param string $password
+     * @param int|string|false $domainKey
+     * @return bool
+     * @throws ErrorException
+     */
+    private function bindToDomain($username, $password, $domainKey)
+    {
         if ($domainKey === false) {
             Yii::debug("Using all domains", __METHOD__);
             $domains = $this->domains;
@@ -487,7 +514,7 @@ class LdapAuth extends BaseObject
         $cacheable = true;
         foreach ($domains as $i => $domain) {
             Yii::debug($domain, __METHOD__);
-            if (!$this->login($domain['publicSearchUser'], $domain['publicSearchUserPassword'], $i)) {
+            if (!$this->bindAsSearchUser($i, $domain)) {
                 $cacheable = false;
                 if (empty($this->_l)) {
                     Yii::error('LDAP Connect or Bind error on ' . $domain['hostname'] . ', skipping...', __METHOD__);
