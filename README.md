@@ -65,6 +65,8 @@ There are 5 basic functions:
     * If you set it to `false` or pass nothing, the login function loops through every domain and tries to log you in (
       default).
   * `$fetchUserDN` determines the user DN, in case you want a bind via a users DN instead of username@hostname
+    * The DN is only searched in the domain given by `$domainKey`. __Attention:__ If `$domainKey` is `false`, only the
+      domain with key `0` is searched, not every domain. If the DN is found, the bind uses that domain.
 * `fetchUserData($attributes)`
   * Queries the LDAP for the logged-in user and gets some attributes (adjustable list of attributes)
 *
