@@ -187,6 +187,13 @@ class LdapAuth extends BaseObject
      */
     public function login($username, $password, $domainKey = false, $fetchUserDN = false)
     {
+        // An empty password results in an "unauthenticated bind" (RFC 4513, 5.1.2), which some LDAP servers
+        // (notably Active Directory) answer with success without checking any password - the connection is anonymous.
+        // Never treat that as a successful login.
+        if ((string)$password === '') {
+            Yii::warning('Login with empty password refused!', __METHOD__);
+            return false;
+        }
 
         if ($fetchUserDN) {
             Yii::debug("We have to determine the user DN first!", __METHOD__);
