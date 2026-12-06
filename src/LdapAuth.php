@@ -380,7 +380,7 @@ class LdapAuth extends BaseObject
         array_push($attributes, 'sIDHistory'); # Push sIDHistory, regardless of source array, as we need it ALWAYS!
 
         $baseDN        = $this->_ldapBaseDn;
-        $search_filter = '(&(objectCategory=person)(samaccountname=' . $this->_username . '))';
+        $search_filter = '(&(objectCategory=person)(samaccountname=' . ldap_escape($this->_username, '', LDAP_ESCAPE_FILTER) . '))';
 
         if (strpos(strtolower($this->_username), 'cn=') === 0) {
             $baseDN        = $this->_username;
@@ -451,7 +451,8 @@ class LdapAuth extends BaseObject
 
         $effectiveFilter = str_replace(
             ['%searchFor%', '%onlyActive%'],
-            [addslashes($searchFor ?? ''), $onlyActive],
+            // Escape the search term for the LDAP filter. "*" is kept, because it is a documented feature (partial search).
+            [ldap_escape($searchFor ?? '', '*', LDAP_ESCAPE_FILTER), $onlyActive],
             $searchFilter
         );
 
@@ -664,7 +665,7 @@ class LdapAuth extends BaseObject
             if (!isset($group['member'])) {
                 continue;
             }
-            $groups[$gkey]['users'] = $this->searchUser(null, $userAttributes, '(&(objectCategory=person)(memberof=' . $group['dn'] . '))', $group['domainKey']);
+            $groups[$gkey]['users'] = $this->searchUser(null, $userAttributes, '(&(objectCategory=person)(memberof=' . ldap_escape($group['dn'], '', LDAP_ESCAPE_FILTER) . '))', $group['domainKey']);
         }
 
         return $groups;
