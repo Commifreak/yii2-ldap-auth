@@ -180,8 +180,9 @@ class LdapAuth extends BaseObject
     /**
      * @param string $username The username to use
      * @param string $password The users AD/LDAP password
-     * @param integer|false $domainKey The array key of the domain config to use. False to try every single domain. HAS NO EFFECT IF $fetchUserDn IS TRUE!
-     * @param boolean $fetchUserDN If true, determine users DN and use that as username
+     * @param integer|false $domainKey The array key of the domain config to use. False to try every single domain.
+     *                                  If $fetchUserDN is true, the users DN is only searched in this domain - and false then means the domain with key 0, NOT all domains!
+     * @param boolean $fetchUserDN If true, determine users DN and use that as username. If the DN was found, the bind uses the domain the DN was found in.
      * @return bool True on success, false on failure.
      * @throws ErrorException
      */
