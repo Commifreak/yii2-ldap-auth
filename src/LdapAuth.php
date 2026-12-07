@@ -521,7 +521,7 @@ class LdapAuth extends BaseObject
         $return = [];
         $cacheable = true;
         foreach ($domains as $i => $domain) {
-            Yii::debug($domain, __METHOD__);
+            Yii::debug(array_merge($domain, ['publicSearchUserPassword' => '***']), __METHOD__); // Never log the password
             if (!$this->bindAsSearchUser($i, $domain)) {
                 $cacheable = false;
                 if (empty($this->_l)) {
@@ -742,7 +742,9 @@ class LdapAuth extends BaseObject
                     break;
             }
 
-            Yii::debug('Trying to set ' . $attribute . ' to ' . print_r($value, true), __FUNCTION__);
+            // Never log passwords
+            $logValue = in_array(strtolower($attribute), ['unicodepwd', 'userpassword']) ? '***' : print_r($value, true);
+            Yii::debug('Trying to set ' . $attribute . ' to ' . $logValue, __FUNCTION__);
 
             if (!ldap_mod_replace($this->_l, $dn, [$attribute => $value])) {
                 Yii::error('Could not update attribute: ' . ldap_error($this->_l), __FUNCTION__);
